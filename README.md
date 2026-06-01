@@ -16,10 +16,14 @@ pnpm install
 pnpm build
 ```
 
+`pnpm build` type-checks with `tsc` and bundles everything (code + dependencies)
+into a single self-contained file: `dist/clean-pnpm.mjs`. That file needs only
+Node.js >= 18 to run — no `node_modules` required.
+
 ## Usage
 
 ```bash
-node dist/cli.js <root-folder>
+node dist/clean-pnpm.mjs <root-folder>
 # or, after linking the bin:
 clean-pnpm <root-folder>
 ```
@@ -31,7 +35,7 @@ If no folder is given, the current directory is used.
 Double-click `clean-pnpm.bat`. It will:
 
 1. Self-elevate via UAC (so it can delete locked `node_modules` and write files).
-2. Open a terminal and build the tool the first time if needed.
+2. Build the bundle the first time if `dist/clean-pnpm.mjs` is missing.
 3. Ask you to type or **paste** the root folder to scan, then run.
 
 Note: in an elevated window Windows blocks drag-and-drop, so paste the path

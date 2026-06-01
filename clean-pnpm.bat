@@ -29,9 +29,9 @@ if %errorlevel% neq 0 (
     exit /b 1
 )
 
-REM --- Step 4: build the tool if it has not been built yet ---
-if not exist "dist\cli.js" (
-    echo Build not found. Building the tool with pnpm...
+REM --- Step 4: build the tool if the bundle has not been produced yet ---
+if not exist "dist\clean-pnpm.mjs" (
+    echo Bundle not found. Building the tool with pnpm...
     call pnpm install
     if errorlevel 1 goto buildfail
     call pnpm build
@@ -56,7 +56,7 @@ REM strip any surrounding double quotes the user may have pasted
 set "ROOT=%ROOT:"=%"
 
 echo.
-node "dist\cli.js" "%ROOT%"
+node "dist\clean-pnpm.mjs" "%ROOT%"
 
 echo.
 echo Done. Press any key to close this window.
