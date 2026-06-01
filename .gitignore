@@ -1,5 +1,38 @@
+# Dependencies
 node_modules/
+
+# Build output
 dist/
 release/
+
+# Logs
 *.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Caches
+.cache/
+.turbo/
+.eslintcache
+*.tsbuildinfo
+
+# Editor / IDE
 .vscode/
+.idea/
+*.swp
+*.swo
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Internal planning docs (not part of the shipped tool)
+docs/superpowers/
