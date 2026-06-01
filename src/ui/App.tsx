@@ -6,7 +6,7 @@ import { processProject } from '../executor.js';
 import { OptionsScreen } from './OptionsScreen.js';
 import { ScanTable, type ScanRow } from './ScanTable.js';
 import { ConfirmPrompt } from './ConfirmPrompt.js';
-import { ProgressView } from './ProgressView.js';
+import { ProgressView, type ActiveState } from './ProgressView.js';
 import { SummaryView } from './SummaryView.js';
 import { DEFAULT_OPTIONS, type ProjectResult, type ProjectStatus, type ScanOptions } from '../types.js';
 
@@ -22,7 +22,10 @@ export function App({ root }: Props): React.ReactElement {
   const [options, setOptions] = useState<ScanOptions>(DEFAULT_OPTIONS);
   const [rows, setRows] = useState<ScanRow[]>([]);
   const [results, setResults] = useState<ProjectResult[]>([]);
+  const [finished, setFinished] = useState<ProjectResult[]>([]);
+  const [active, setActive] = useState<ActiveState>({ result: null, log: [], elapsed: 0 });
   const [current, setCurrent] = useState(0);
+  const [total, setTotal] = useState(0);
 
   // Scan phase
   useEffect(() => {
@@ -46,24 +49,50 @@ export function App({ root }: Props): React.ReactElement {
     }
   }, [phase, rows]);
 
-  // Running phase — sequential processing
+  // Ticking elapsed-seconds timer for the active project.
+  useEffect(() => {
+    if (phase !== 'running' || !active.result) return;
+    const id = setInterval(() => {
+      setActive((a) => (a.result ? { ...a, elapsed: a.elapsed + 1 } : a));
+    }, 1000);
+    return () => clearInterval(id);
+  }, [phase, active.result?.path]);
+
+  // Running phase — sequential processing with live log streaming.
   useEffect(() => {
     if (phase !== 'running') return;
     void (async () => {
       const targets = rows.filter((r) => r.analysis.shouldProcess);
-      const acc: ProjectResult[] = targets.map((t) => ({ path: t.info.path, status: 'pending' as ProjectStatus }));
-      setResults([...acc]);
+      setTotal(targets.length);
+      const done: ProjectResult[] = [];
+
       for (let i = 0; i < targets.length; i++) {
+        const target = targets[i];
         setCurrent(i + 1);
-        const result = await processProject(targets[i].info, options, {
-          onStatus: (status) => {
-            acc[i] = { ...acc[i], status };
-            setResults([...acc]);
+        setActive({
+          result: { path: target.info.path, status: 'pending', reasons: target.analysis.reasons },
+          log: [],
+          elapsed: 0,
+        });
+
+        const result = await processProject(target.info, options, {
+          onStatus: (status: ProjectStatus) => {
+            setActive((a) =>
+              a.result ? { ...a, result: { ...a.result, status } } : a,
+            );
+          },
+          onLog: (line: string) => {
+            setActive((a) => ({ ...a, log: [...a.log, line] }));
           },
         });
-        acc[i] = result;
-        setResults([...acc]);
+
+        const finalResult: ProjectResult = { ...result, reasons: target.analysis.reasons };
+        done.push(finalResult);
+        setFinished([...done]);
+        setResults([...done]);
       }
+
+      setActive({ result: null, log: [], elapsed: 0 });
       setPhase('summary');
     })();
   }, [phase, rows, options]);
@@ -101,7 +130,15 @@ export function App({ root }: Props): React.ReactElement {
     );
   }
   if (phase === 'running') {
-    return <ProgressView results={results} root={root} current={current} total={results.length} />;
+    return (
+      <ProgressView
+        finished={finished}
+        active={active}
+        root={root}
+        current={current}
+        total={total}
+      />
+    );
   }
   // summary
   return <SummaryView results={results} root={root} />;

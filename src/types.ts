@@ -44,6 +44,8 @@ export interface ProjectResult {
   status: ProjectStatus;
   /** Error message when status is 'failed'. */
   error?: string;
+  /** Reasons this project was selected (for display). */
+  reasons?: string[];
 }
 
 export const DEFAULT_OPTIONS: ScanOptions = {

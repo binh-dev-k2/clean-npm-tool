@@ -48,9 +48,24 @@ describe('processProject', () => {
     const runInstall = vi.fn().mockResolvedValue(undefined);
     const result = await processProject(info(), DEFAULT_OPTIONS, { runInstall });
     expect(result.status).toBe('done');
-    expect(runInstall).toHaveBeenCalledWith(dir);
+    expect(runInstall).toHaveBeenCalledWith(dir, expect.any(Function));
     expect(await exists(join(dir, 'node_modules'))).toBe(false);
     expect(await exists(join(dir, 'package-lock.json'))).toBe(false);
+  });
+
+  it('emits command and streams install output through onLog', async () => {
+    const logs: string[] = [];
+    const runInstall = vi.fn(async (_cwd: string, onLog?: (l: string) => void) => {
+      onLog?.('Progress: resolved 1, reused 0');
+      onLog?.('Done in 2s');
+    });
+    await processProject(info(), DEFAULT_OPTIONS, {
+      runInstall,
+      onLog: (l) => logs.push(l),
+    });
+    expect(logs).toContain('$ pnpm install');
+    expect(logs).toContain('Progress: resolved 1, reused 0');
+    expect(logs).toContain('Done in 2s');
   });
 
   it('keeps leftover locks when deleteLeftoverLocks is off', async () => {
