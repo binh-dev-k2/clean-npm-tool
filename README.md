@@ -26,6 +26,17 @@ clean-pnpm <root-folder>
 
 If no folder is given, the current directory is used.
 
+### Quick launch on Windows (run as Administrator)
+
+Double-click `clean-pnpm.bat`. It will:
+
+1. Self-elevate via UAC (so it can delete locked `node_modules` and write files).
+2. Open a terminal and build the tool the first time if needed.
+3. Ask you to type or **paste** the root folder to scan, then run.
+
+Note: in an elevated window Windows blocks drag-and-drop, so paste the path
+instead of dragging the folder in.
+
 ### Flow
 
 1. Toggle scan options (Space to toggle, Enter to scan).
