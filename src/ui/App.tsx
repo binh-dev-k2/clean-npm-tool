@@ -4,21 +4,26 @@ import { scanProjects } from '../scanner.js';
 import { analyzeProject } from '../analyzer.js';
 import { processProject } from '../executor.js';
 import { OptionsScreen } from './OptionsScreen.js';
+import { RootPrompt } from './RootPrompt.js';
 import { ScanTable, type ScanRow } from './ScanTable.js';
 import { ConfirmPrompt } from './ConfirmPrompt.js';
 import { ProgressView, type ActiveState } from './ProgressView.js';
 import { SummaryView } from './SummaryView.js';
 import { DEFAULT_OPTIONS, type ProjectResult, type ProjectStatus, type ScanOptions } from '../types.js';
 
-type Phase = 'options' | 'scanning' | 'scanned' | 'confirm' | 'running' | 'summary';
+type Phase = 'root' | 'options' | 'scanning' | 'scanned' | 'confirm' | 'running' | 'summary';
 
 interface Props {
-  root: string;
+  /** Initial root from CLI arg. When omitted, the user is prompted for one. */
+  root?: string;
+  /** Default value shown in the root prompt (usually the cwd). */
+  defaultRoot?: string;
 }
 
-export function App({ root }: Props): React.ReactElement {
+export function App({ root: initialRoot, defaultRoot }: Props): React.ReactElement {
   const { exit } = useApp();
-  const [phase, setPhase] = useState<Phase>('options');
+  const [root, setRoot] = useState<string>(initialRoot ?? '');
+  const [phase, setPhase] = useState<Phase>(initialRoot ? 'options' : 'root');
   const [options, setOptions] = useState<ScanOptions>(DEFAULT_OPTIONS);
   const [rows, setRows] = useState<ScanRow[]>([]);
   const [results, setResults] = useState<ProjectResult[]>([]);
@@ -104,6 +109,17 @@ export function App({ root }: Props): React.ReactElement {
     return () => clearTimeout(t);
   }, [phase, exit]);
 
+  if (phase === 'root') {
+    return (
+      <RootPrompt
+        initial={defaultRoot ?? ''}
+        onSubmit={(resolved) => {
+          setRoot(resolved);
+          setPhase('options');
+        }}
+      />
+    );
+  }
   if (phase === 'options') {
     return (
       <OptionsScreen

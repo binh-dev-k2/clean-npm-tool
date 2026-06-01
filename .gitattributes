@@ -1,0 +1,9 @@
+# Keep Unix shell launchers LF so their shebang works on macOS/Linux.
+*.sh text eol=lf
+*.command text eol=lf
+
+# Windows batch files use CRLF.
+*.bat text eol=crlf
+
+# Lockfile stays LF for cross-platform consistency.
+pnpm-lock.yaml text eol=lf
